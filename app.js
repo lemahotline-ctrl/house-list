@@ -698,7 +698,7 @@ function browseGrid() {
   if (q && !list.includes(q)) h += `<button class="hl-tile new" data-act="b-add" data-name="${esc(q)}"><b>+</b><span>ضيف «${esc(q)}»</span></button>`;
   return h || '<p class="hl-empty-s">مفيش أصناف هنا</p>';
 }
-function browseTabs() { return CATS.filter(c => (CATALOG[c.id] || []).length).map(c => `<button class="hl-tab ${!norm(S.bq || '') && S.bc === c.id ? 'on' : ''}" data-act="b-cat" data-cat="${c.id}" style="--c:${c.color}">${esc(c.name)}</button>`).join(''); }
+function browseTabs() { return CATS.filter(c => (CATALOG[c.id] || []).length).map(c => `<button class="hl-ctab ${!norm(S.bq || '') && S.bc === c.id ? 'on' : ''}" data-act="b-cat" data-cat="${c.id}" style="--c:${c.color}">${esc(c.name)}</button>`).join(''); }
 function openBrowse() {
   closeBrowse();
   S.bc = S.bc || 'veg'; S.bq = '';
@@ -706,7 +706,7 @@ function openBrowse() {
   d.id = 'browse'; d.className = 'hl-sheet';
   d.innerHTML = `<div class="hl-sheet-in"><div class="hl-sheet-top"><h2>كتالوج الأصناف</h2><button class="hl-x" data-act="b-close" aria-label="قفل">✕</button></div>
     <input class="hl-input" id="bq" placeholder="دوّر على صنف…" autocomplete="off">
-    <div class="hl-tabs" id="btabs">${browseTabs()}</div>
+    <div class="hl-ctabs" id="btabs">${browseTabs()}</div>
     <div class="hl-grid" id="bgrid">${browseGrid()}</div></div>`;
   document.body.appendChild(d);
 }

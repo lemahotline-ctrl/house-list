@@ -278,10 +278,10 @@ html{scroll-behavior:auto}
 .hl-sheet-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .hl-sheet-top h2{margin:0;font-size:19px}
 .hl-x{border:0;background:#fff;width:36px;height:36px;border-radius:50%;font-size:16px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.1)}
-.hl-tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 0;scrollbar-width:none;flex:none}
-.hl-tabs::-webkit-scrollbar{display:none}
-.hl-tab{flex:none;border:1px solid rgba(0,0,0,.06);background:#fff;border-radius:999px;padding:8px 14px;font:700 13px Cairo,sans-serif;color:#355;cursor:pointer}
-.hl-tab.on{background:var(--c);color:#fff;border-color:transparent}
+.hl-ctabs{display:flex;gap:8px;overflow-x:auto;padding:10px 0;scrollbar-width:none;flex:none}
+.hl-ctabs::-webkit-scrollbar{display:none}
+.hl-ctab{flex:none;border:1px solid rgba(0,0,0,.06);background:#fff;border-radius:999px;padding:8px 14px;font:700 13px Cairo,sans-serif;color:#355;cursor:pointer}
+.hl-ctab.on{background:var(--c);color:#fff;border-color:transparent}
 .hl-grid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:4px 0 90px;align-content:start}
 .hl-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border-radius:18px;border:1px solid rgba(0,0,0,.05);background:#fff;font:700 13px Cairo,sans-serif;color:#123;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.05)}
 .hl-tile .hl-thumb{width:46px;height:46px}
