@@ -268,6 +268,7 @@ function renderApp(app) {
 }
 
 function summaryCard(t, role) {
+  const hh = (S.data && S.data.household) || {};
   if (role === 'maid') {
     return `<div class="hl-summary maid">
       <div class="hl-sum-row">
