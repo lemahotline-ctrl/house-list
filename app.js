@@ -28,6 +28,8 @@ const CATALOG = {
   bakery: ['عيش بلدي','عيش فينو','عيش توست','فطير','كرواسون'],
   clean: ['صابون','مسحوق غسيل','سائل أطباق','كلور','ديتول','معطر','ورق تواليت','مناديل','أكياس زبالة','إسفنجة','ممسحة','شامبو','معجون أسنان','صابون حمام','حفاضات','بطاريات','لمبات'],
 };
+const EMO={"items": {"طماطم": "1f345", "خيار": "1f952", "بطاطس": "1f954", "بصل": "1f9c5", "ثوم": "1f9c4", "جزر": "1f955", "كوسة": "1f952", "باذنجان": "1f346", "فلفل أخضر": "1fad1", "فلفل ألوان": "1fad1", "بامية": "1f33f", "ملوخية": "1f96c", "سبانخ": "1f96c", "ليمون": "1f34b", "تفاح": "1f34e", "برتقال": "1f34a", "موز": "1f34c", "عنب": "1f347", "مانجو": "1f96d", "جوافة": "1f350", "فراولة": "1f353", "بطيخ": "1f349", "بلح": "1f334", "خس": "1f96c", "بقدونس": "1f33f", "كزبرة": "1f33f", "لبن": "1f95b", "لبن رايب": "1f95b", "زبادي": "1f95b", "جبنة بيضاء": "1f9c0", "جبنة رومي": "1f9c0", "جبنة شيدر": "1f9c0", "جبنة كريمي": "1f9c0", "بيض": "1f95a", "زبدة": "1f9c8", "قشطة": "1f95b", "أرز": "1f35a", "مكرونة": "1f35d", "شعرية": "1f35c", "دقيق": "1f33e", "سكر": "1f36c", "ملح": "1f9c2", "زيت": "1fad2", "سمنة": "1f9c8", "عدس": "1f95c", "فول": "1f95c", "لوبيا": "1f95c", "حمص": "1f95c", "تونة": "1f41f", "صلصة": "1f96b", "معجون طماطم": "1f96b", "شاي": "1f375", "قهوة": "2615", "نسكافيه": "2615", "مياه": "1f4a7", "مشروب غازي": "1f964", "عصير": "1f9c3", "بسكويت": "1f36a", "شيبسي": "1f35f", "خميرة": "1f9ea", "فانيليا": "1f36e", "عسل": "1f36f", "مربى": "1f353", "طحينة": "1f95c", "حلاوة طحينية": "1f36b", "مكرونة اندومي": "1f35c", "فراخ": "1f357", "لحمة": "1f969", "كفتة": "1f356", "سجق": "1f32d", "بسطرمة": "1f953", "سمك": "1f41f", "جمبري": "1f990", "رنجة": "1f420", "عيش بلدي": "1fad3", "عيش فينو": "1f956", "عيش توست": "1f35e", "فطير": "1f950", "كرواسون": "1f950", "صابون": "1f9fc", "مسحوق غسيل": "1f9fa", "سائل أطباق": "1f9f4", "كلور": "1faa3", "ديتول": "1f9f4", "معطر": "1f338", "ورق تواليت": "1f9fb", "مناديل": "1f9fb", "أكياس زبالة": "1f5d1", "إسفنجة": "1f9fd", "ممسحة": "1f9f9", "شامبو": "1f9f4", "معجون أسنان": "1f9b7", "صابون حمام": "1f9fc", "حفاضات": "1f476", "بطاريات": "1f50b", "لمبات": "1f4a1"}, "cats": {"veg": "1f96c", "dairy": "1f95b", "grocery": "1f6d2", "meat": "1f969", "bakery": "1f35e", "clean": "1f9f4"}};
+function thumb(name,cat){const n=String(name||'').trim();let c=EMO.items[n];if(!c){const k=Object.keys(EMO.items).find(x=>n.includes(x)||(x.length>2&&x.includes(n)&&n.length>2));c=k?EMO.items[k]:EMO.cats[cat]||EMO.cats.grocery;}return `<img class="hl-thumb" src="img/${c}.svg" alt="" loading="lazy">`;}
 const ITEM_CAT = {};
 Object.entries(CATALOG).forEach(([c, arr]) => arr.forEach(n => { ITEM_CAT[n] = c; }));
 
@@ -307,7 +309,7 @@ function quickChips(t) {
   recent.forEach(n => { if (n && !have.has(n) && !picks.includes(n) && ITEM_CAT[n]) picks.push(n); });
   const fallback = ['طماطم', 'لبن', 'بيض', 'عيش بلدي', 'أرز', 'سكر', 'فراخ', 'مناديل', 'زيت', 'جبنة بيضاء'];
   fallback.forEach(n => { if (picks.length < 8 && !have.has(n) && !picks.includes(n)) picks.push(n); });
-  return picks.slice(0, 8).map(n => `<button class="hl-chip" data-act="quick" data-name="${esc(n)}"><span class="c-dot" style="--c:${CAT[catOf(n)].color}"></span>${esc(n)}</button>`).join('');
+  return picks.slice(0, 8).map(n => `<button class="hl-chip" data-act="quick" data-name="${esc(n)}">${thumb(n,catOf(n))}${esc(n)}</button>`).join('');
 }
 
 function viewList(t, role) {
@@ -349,6 +351,7 @@ function itemRow(i, role) {
   if (role === 'husband' || role === 'other') {
     return `<div class="hl-item ${i.status}" data-id="${i.id}">
       <button class="hl-check" data-act="toggle" aria-label="اتشترى">${svg('check', 18, 2.6)}</button>
+      <span class="hl-cat img" style="--c:${CAT[c].color}">${thumb(i.name,c)}</span>
       <div class="hl-item-main">
         <div class="hl-item-name">${esc(i.name)} ${i.qty ? `<span class="hl-qty">${esc(i.qty)}</span>` : ''}</div>
         <div class="hl-item-meta">${i.added_by ? `من ${esc(i.added_by)}` : ''} ${priceTxt}</div>
@@ -360,7 +363,7 @@ function itemRow(i, role) {
     </div>`;
   }
   return `<div class="hl-item ${i.status}" data-id="${i.id}">
-    <span class="hl-cat" style="--c:${CAT[c].color}">${svg(c, 20)}</span>
+    <span class="hl-cat img" style="--c:${CAT[c].color}">${thumb(i.name,c)}</span>
     <div class="hl-item-main">
       <div class="hl-item-name">${esc(i.name)} ${i.qty ? `<span class="hl-qty">${esc(i.qty)}</span>` : ''}</div>
       <div class="hl-item-meta">${i.handled_by ? `اشتراها ${esc(i.handled_by)}` : (i.added_by ? `ضافها ${esc(i.added_by)}` : '')} ${priceTxt}</div>
@@ -374,7 +377,7 @@ function maidRow(i) {
   const c = i.category && CAT[i.category] ? i.category : catOf(i.name);
   return `<div class="hl-big ${i.status === 'bought' ? 'done' : ''}" data-id="${i.id}">
     <div class="hl-big-head">
-      <span class="hl-cat" style="--c:${CAT[c].color}">${svg(c, 22)}</span>
+      <span class="hl-cat img big" style="--c:${CAT[c].color}">${thumb(i.name,c)}</span>
       <div class="hl-big-name">${esc(i.name)}<small>${i.qty ? esc(i.qty) : 'الكمية زي ما هي'}</small></div>
     </div>
     <div class="hl-big-actions">
@@ -388,7 +391,7 @@ function doneRow(i, role) {
   const c = i.category && CAT[i.category] ? i.category : catOf(i.name);
   const p = priceOf(i);
   return `<div class="hl-item ${i.status}" data-id="${i.id}">
-    <span class="hl-cat" style="--c:${CAT[c].color}">${svg(c, 20)}</span>
+    <span class="hl-cat img" style="--c:${CAT[c].color}">${thumb(i.name,c)}</span>
     <div class="hl-item-main">
       <div class="hl-item-name">${esc(i.name)} ${i.qty ? `<span class="hl-qty">${esc(i.qty)}</span>` : ''}</div>
       <div class="hl-item-meta">${i.handled_by ? esc(i.handled_by) : ''} ${p != null ? `<span class="hl-price-tag">${money(p)} ج.م</span>` : ''}</div>
@@ -443,6 +446,12 @@ function viewSettings() {
       <p style="margin:0 0 10px;font-size:13px;color:var(--muted);line-height:1.7">لما حد يضيف صنف جديد، يوصلك إشعار على الموبايل والتطبيق مفتوح.</p>
       <button class="hl-btn small" data-act="notify" style="width:100%">${window.Notification && Notification.permission === 'granted' ? 'الإشعارات شغالة ✓' : 'شغّل الإشعارات'}</button>
     </div>
+    ${LN() ? `<div class="hl-set-card">
+      <h3>تذكير كل ليلة</h3>
+      <p style="margin:0 0 10px;font-size:13px;color:var(--muted);line-height:1.7">إشعار كل يوم في الميعاد ده بالأصناف اللي لسه مستنية أو مش موجودة. بيشتغل والتطبيق مقفول.</p>
+      <div class="hl-stack"><div class="hl-field"><label>الميعاد</label><input class="hl-input" id="f-remtime" type="time" value="${remCfg().time}"></div></div>
+      <div class="hl-actions" style="margin-top:10px"><button class="hl-btn small" data-act="rem-save" style="flex:1">${remOn() ? 'حفظ الميعاد' : 'شغّل التذكير'}</button>${remOn() ? '<button class="hl-btn ghost small" data-act="rem-off">وقّف</button>' : ''}</div>
+    </div>` : ''}
     <div class="hl-set-card">
       <h3>حسابك</h3>
       <div class="hl-actions">
@@ -501,6 +510,35 @@ function isEditing() {
   return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA');
 }
 
+
+/* ---- native (Android app) notifications ---- */
+const LN = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications) || null;
+function remCfg() { try { return Object.assign({ on: null, time: '21:00' }, JSON.parse(localStorage.getItem('hl.rem') || '{}')); } catch (e) { return { on: null, time: '21:00' }; } }
+function remOn() { const c = remCfg(); return c.on == null ? (S.session && S.session.role === 'wife') : !!c.on; }
+async function scheduleReminder() {
+  const ln = LN(); if (!ln || !S.data) return;
+  try {
+    await ln.cancel({ notifications: [{ id: 1 }] });
+    if (!remOn()) return;
+    let perm = await ln.checkPermissions();
+    if (perm.display === 'prompt' || perm.display === 'prompt-with-rationale') perm = await ln.requestPermissions();
+    if (perm.display !== 'granted') return;
+    const pend = (S.data.items || []).filter(i => i.status === 'pending' || i.status === 'missing');
+    const miss = pend.filter(i => i.status === 'missing').length;
+    const names = pend.slice(0, 4).map(i => i.name).join('، ');
+    const body = pend.length
+      ? `لسه ${pend.length} صنف مستني${miss ? ` (منهم ${miss} مش موجود)` : ''}: ${names}${pend.length > 4 ? '…' : ''}`
+      : 'القايمة فاضية. لو ناقص حاجة ضيفيها دلوقتي.';
+    const [h, m] = remCfg().time.split(':').map(Number);
+    await ln.schedule({ notifications: [{ id: 1, title: 'تذكير قايمة البيت 🛒', body, schedule: { on: { hour: h, minute: m }, allowWhileIdle: true }, channelId: 'hl-reminder' }] });
+  } catch (e) {}
+}
+async function nativeInit() {
+  const ln = LN(); if (!ln) return;
+  try { await ln.createChannel({ id: 'hl-reminder', name: 'تذكير القايمة', importance: 4, vibration: true }); await ln.createChannel({ id: 'hl-new', name: 'أصناف جديدة', importance: 4, vibration: true }); } catch (e) {}
+}
+nativeInit();
+
 async function refresh() {
   if (!S.session || !S.session.token) return;
   const st = await rpc('hl_state', { p_token: S.session.token });
@@ -517,6 +555,7 @@ async function refresh() {
     if (fresh.length) notifyNew(fresh);
   }
   S.known = ids;
+  scheduleReminder();
   const s = sig(st);
   const changed = s !== S.sig;
   S.sig = s;
@@ -529,6 +568,8 @@ function notifyNew(list) {
   if (window.Notification && Notification.permission === 'granted') {
     try { new Notification('قايمة البيت', { body: 'حد ضاف: ' + names, icon: 'icon-192.png', tag: 'hl-new' }); } catch (e) {}
   }
+  const ln = LN();
+  if (ln) { try { ln.schedule({ notifications: [{ id: 2 + Math.floor(Math.random() * 1e6), title: 'قايمة البيت', body: 'حد ضاف: ' + names, channelId: 'hl-new', schedule: { at: new Date(Date.now() + 500) } }] }); } catch (e) {} }
 }
 
 function startPolling() {
@@ -698,6 +739,21 @@ document.addEventListener('click', async ev => {
     const v = Number(String(el('f-budget').value || '').replace(/[^\d.]/g, '')) || 0;
     try { await rpc('hl_set_budget', { p_token: S.session.token, p_budget: v }); await refresh(); render(); toast('اتحفظت الميزانية'); } catch (e) { toast(msgFor(e)); }
     return;
+  }
+  if (act === 'rem-save' || act === 'rem-off') {
+    const ln = LN();
+    if (act === 'rem-save') {
+      const p = await ln.requestPermissions();
+      if (p.display !== 'granted') { toast('الإشعارات متقفلة من إعدادات الموبايل'); return; }
+      localStorage.setItem('hl.rem', JSON.stringify({ on: true, time: el('f-remtime').value || '21:00' }));
+      toast('التذكير اتظبط ' + (el('f-remtime').value || '21:00'));
+    } else { localStorage.setItem('hl.rem', JSON.stringify({ on: false, time: remCfg().time })); toast('التذكير اتوقف'); }
+    await scheduleReminder(); render(); return;
+  }
+  if (act === 'notify' && LN()) {
+    const p = await LN().requestPermissions();
+    toast(p.display === 'granted' ? 'الإشعارات شغالة' : 'الإشعارات متقفلة من إعدادات الموبايل');
+    scheduleReminder(); return;
   }
   if (act === 'notify') {
     if (!window.Notification) { toast('المتصفح ده مش بيدعم الإشعارات'); return; }
