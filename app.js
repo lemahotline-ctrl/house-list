@@ -61,7 +61,7 @@ const S = {
   busy: false,
   known: null,
   timer: null,
-  form: { role: 'wife', house: 'بيتنا' },
+  form: { role: 'wife', house: 'بيتنا', name: '', code: '' },
   joined: null,
   error: '',
 };
@@ -198,7 +198,7 @@ function renderCreate(app) {
         <div class="hl-field"><label>اسم البيت</label>
           <input class="hl-input" id="f-house" value="${esc(S.form.house)}" placeholder="مثال: بيت عبدالعليم"></div>
         <div class="hl-field"><label>اسمك</label>
-          <input class="hl-input" id="f-name" value="" placeholder="الاسم اللي هيظهر للباقي" autocomplete="name"></div>
+          <input class="hl-input" id="f-name" value="${esc(S.form.name)}" placeholder="الاسم اللي هيظهر للباقي" autocomplete="name"></div>
         <div class="hl-field"><label>دورك في البيت</label>${rolePicker(S.form.role)}</div>
       </div>
       <div class="hl-actions"><button class="hl-btn primary" data-act="create">${S.busy ? '<span class="hl-spin"></span>' : 'اعمل القايمة'}</button></div>
@@ -214,9 +214,9 @@ function renderJoin(app) {
     <div class="hl-card hl-fade">
       <div class="hl-stack">
         <div class="hl-field"><label>كود القايمة</label>
-          <input class="hl-input" id="f-code" value="" placeholder="ABCD12" maxlength="6" autocapitalize="characters" style="letter-spacing:5px;text-align:center;font-weight:800;font-size:22px"></div>
+          <input class="hl-input" id="f-code" value="${esc(S.form.code)}" placeholder="ABCD12" maxlength="6" autocapitalize="characters" style="letter-spacing:5px;text-align:center;font-weight:800;font-size:22px"></div>
         <div class="hl-field"><label>اسمك</label>
-          <input class="hl-input" id="f-name" value="" placeholder="الاسم اللي هيظهر للباقي"></div>
+          <input class="hl-input" id="f-name" value="${esc(S.form.name)}" placeholder="الاسم اللي هيظهر للباقي"></div>
         <div class="hl-field"><label>دورك في البيت</label>${rolePicker(S.form.role)}</div>
       </div>
       <div class="hl-actions"><button class="hl-btn primary" data-act="join">${S.busy ? '<span class="hl-spin"></span>' : 'دخول'}</button></div>
@@ -637,7 +637,15 @@ document.addEventListener('click', async ev => {
   if (act === 'go-create') { S.screen = 'create'; S.error = ''; render(); return; }
   if (act === 'go-join') { S.screen = 'join'; S.error = ''; render(); return; }
   if (act === 'back') { S.screen = 'welcome'; render(); return; }
-  if (act === 'pick-role') { S.form.role = btn.dataset.role; render(); return; }
+  if (act === 'pick-role') {
+    const h = el('f-house'), n = el('f-name'), c = el('f-code');
+    if (h) S.form.house = h.value;
+    if (n) S.form.name = n.value;
+    if (c) S.form.code = c.value;
+    S.form.role = btn.dataset.role;
+    render();
+    return;
+  }
   if (act === 'create') { doCreate(); return; }
   if (act === 'join') { doJoin(); return; }
   if (act === 'enter-app') { S.screen = 'app'; S.tab = 'list'; render(); startPolling(); return; }
