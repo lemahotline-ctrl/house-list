@@ -271,3 +271,21 @@ input,select{font-family:inherit}
 
 .noanim .hl-fade{animation:none!important}
 html{scroll-behavior:auto}
+
+.hl-browse-btn{width:100%;margin-top:10px;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.7);font:700 14px Cairo,sans-serif;color:#0d7a5c;cursor:pointer}
+.hl-sheet{position:fixed;inset:0;z-index:60;background:rgba(20,40,34,.35);display:flex;align-items:flex-end;justify-content:center}
+.hl-sheet-in{width:100%;max-width:560px;height:92%;background:linear-gradient(180deg,#f2fbf6,#fff4ec);border-radius:26px 26px 0 0;padding:16px 14px 0;display:flex;flex-direction:column;box-shadow:0 -10px 40px rgba(0,0,0,.2)}
+.hl-sheet-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.hl-sheet-top h2{margin:0;font-size:19px}
+.hl-x{border:0;background:#fff;width:36px;height:36px;border-radius:50%;font-size:16px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.hl-tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 0;scrollbar-width:none;flex:none}
+.hl-tabs::-webkit-scrollbar{display:none}
+.hl-tab{flex:none;border:1px solid rgba(0,0,0,.06);background:#fff;border-radius:999px;padding:8px 14px;font:700 13px Cairo,sans-serif;color:#355;cursor:pointer}
+.hl-tab.on{background:var(--c);color:#fff;border-color:transparent}
+.hl-grid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:4px 0 90px;align-content:start}
+.hl-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border-radius:18px;border:1px solid rgba(0,0,0,.05);background:#fff;font:700 13px Cairo,sans-serif;color:#123;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.05)}
+.hl-tile .hl-thumb{width:46px;height:46px}
+.hl-tile.in{background:#e6f8ef;border-color:#12A97F}
+.hl-tile i{position:absolute;top:6px;left:8px;font-style:normal;color:#12A97F;font-size:15px}
+.hl-tile.new{grid-column:1/-1;flex-direction:row;justify-content:center;background:#fff7e8}
+.hl-empty-s{grid-column:1/-1;text-align:center;color:#789}
