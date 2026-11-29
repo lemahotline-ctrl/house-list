@@ -250,7 +250,7 @@ function syncBadge() {
 }
 
 function renderApp(app) {
-  app.className = 'hl-app';
+  app.className = 'hl-app' + (S.quiet ? ' noanim' : '');
   if (!S.data) {
     app.innerHTML = `<div class="hl-hero"><div class="hl-mark" style="width:88px;height:88px;margin:60px auto 18px;border-radius:28px;display:grid;place-items:center;background:linear-gradient(150deg,#3ED3A8,#12A97F);color:#fff">${svg('basket', 34)}</div>
       <h1>بنجهّز القايمة…</h1><p>لحظة واحدة.</p></div>`;
@@ -498,12 +498,13 @@ function msgFor(e) {
 function setSync(state) {
   const b = el('syncBadge');
   if (!b) return;
+  if (b.dataset.state === state) return;
   b.dataset.state = state;
   b.innerHTML = `<i></i>${state === 'ok' ? 'متزامن' : state === 'wait' ? 'بيحدّث' : 'مش متصل'}`;
 }
 
 function sig(st) {
-  return JSON.stringify([st.household, st.members, st.items, st.prices, (st.events || []).slice(0, 10)]);
+  return JSON.stringify([st.household, (st.members || []).map(m => [m.id, m.name, m.role]), st.items, st.prices, (st.events || []).slice(0, 10)]);
 }
 function isEditing() {
   const a = document.activeElement;
@@ -576,9 +577,15 @@ async function refresh() {
   scheduleReminder();
   registerPush();
   const s = sig(st);
-  const changed = s !== S.sig;
-  S.sig = s;
-  if (changed && S.screen === 'app' && !isEditing()) render();
+  if (s !== S.sig && S.screen === 'app' && !isEditing()) {
+    S.sig = s;
+    const y = window.scrollY, app = el('app');
+    S.quiet = true;
+    render();
+    S.quiet = false;
+    window.scrollTo(0, y);
+    requestAnimationFrame(() => { window.scrollTo(0, y); });
+  } else if (S.screen !== 'app') S.sig = s;
 }
 
 function notifyNew(list) {
@@ -595,7 +602,6 @@ function startPolling() {
   stopPolling();
   S.timer = setInterval(() => {
     if (document.visibilityState === 'visible') {
-      setSync('wait');
       refresh().catch(() => setSync('off'));
     }
   }, 4000);
