@@ -523,7 +523,7 @@ async function scheduleReminder() {
     let perm = await ln.checkPermissions();
     if (perm.display === 'prompt' || perm.display === 'prompt-with-rationale') perm = await ln.requestPermissions();
     if (perm.display !== 'granted') return;
-    const pend = (S.data.items || []).filter(i => i.status === 'pending' || i.status === 'missing');
+    const pend = (S.data.items || []).filter(i => i.status !== 'bought');
     const miss = pend.filter(i => i.status === 'missing').length;
     const names = pend.slice(0, 4).map(i => i.name).join('، ');
     const body = pend.length
@@ -538,6 +538,24 @@ async function nativeInit() {
   try { await ln.createChannel({ id: 'hl-reminder', name: 'تذكير القايمة', importance: 4, vibration: true }); await ln.createChannel({ id: 'hl-new', name: 'أصناف جديدة', importance: 4, vibration: true }); } catch (e) {}
 }
 nativeInit();
+
+
+async function registerPush() {
+  const pn = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.PushNotifications;
+  if (!pn || !S.session || !S.session.token || S.pushDone === S.session.token) return;
+  try {
+    let p = await pn.checkPermissions();
+    if (p.receive === 'prompt' || p.receive === 'prompt-with-rationale') p = await pn.requestPermissions();
+    if (p.receive !== 'granted') return;
+    if (!S.pushListen) {
+      S.pushListen = true;
+      await pn.addListener('registration', t => { rpc('hl_register_push', { p_token: S.session.token, p_fcm: t.value }).catch(() => {}); });
+      await pn.createChannel({ id: 'hl-new', name: 'أصناف جديدة', importance: 4, vibration: true }).catch(() => {});
+    }
+    S.pushDone = S.session.token;
+    await pn.register();
+  } catch (e) {}
+}
 
 async function refresh() {
   if (!S.session || !S.session.token) return;
@@ -556,6 +574,7 @@ async function refresh() {
   }
   S.known = ids;
   scheduleReminder();
+  registerPush();
   const s = sig(st);
   const changed = s !== S.sig;
   S.sig = s;
