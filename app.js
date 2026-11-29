@@ -1,0 +1,758 @@
+/* قايمة البيت — real app: accounts + shared list on Supabase */
+const API = 'https://dlndlqoovwegaphwproj.supabase.co/rest/v1/rpc/';
+const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRsbmRscW9vdndlZ2FwaHdwcm9qIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjYxOTcsImV4cCI6MjExMTU0MjE5N30.0q55nl5M69RamphbdjAu5RCccnjs9I5V54Jl774lRTU';
+const LS = 'hl.session.v1';
+
+const ROLES = {
+  wife: { label: 'الزوجة', short: 'الزوجة' },
+  husband: { label: 'الزوج', short: 'الزوج' },
+  maid: { label: 'الخادمة', short: 'الخادمة' },
+  other: { label: 'فرد من البيت', short: 'فرد' },
+};
+
+const CATS = [
+  { id: 'veg', name: 'خضار وفواكه', color: '#12A97F' },
+  { id: 'dairy', name: 'ألبان وبيض', color: '#3E8BFF' },
+  { id: 'grocery', name: 'بقالة', color: '#E8A21B' },
+  { id: 'meat', name: 'لحوم وأسماك', color: '#F2638C' },
+  { id: 'bakery', name: 'مخبوزات', color: '#C98B3A' },
+  { id: 'clean', name: 'منظفات ومستلزمات', color: '#8B6BF2' },
+];
+const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
+
+const CATALOG = {
+  veg: ['طماطم','خيار','بطاطس','بصل','ثوم','جزر','كوسة','باذنجان','فلفل أخضر','فلفل ألوان','بامية','ملوخية','سبانخ','ليمون','تفاح','برتقال','موز','عنب','مانجو','جوافة','فراولة','بطيخ','بلح','خس','بقدونس','كزبرة'],
+  dairy: ['لبن','لبن رايب','زبادي','جبنة بيضاء','جبنة رومي','جبنة شيدر','جبنة كريمي','بيض','زبدة','قشطة'],
+  grocery: ['أرز','مكرونة','شعرية','دقيق','سكر','ملح','زيت','سمنة','عدس','فول','لوبيا','حمص','تونة','صلصة','معجون طماطم','شاي','قهوة','نسكافيه','مياه','مشروب غازي','عصير','بسكويت','شيبسي','خميرة','فانيليا','عسل','مربى','طحينة','حلاوة طحينية','مكرونة اندومي'],
+  meat: ['فراخ','لحمة','كفتة','سجق','بسطرمة','سمك','جمبري','رنجة'],
+  bakery: ['عيش بلدي','عيش فينو','عيش توست','فطير','كرواسون'],
+  clean: ['صابون','مسحوق غسيل','سائل أطباق','كلور','ديتول','معطر','ورق تواليت','مناديل','أكياس زبالة','إسفنجة','ممسحة','شامبو','معجون أسنان','صابون حمام','حفاضات','بطاريات','لمبات'],
+};
+const ITEM_CAT = {};
+Object.entries(CATALOG).forEach(([c, arr]) => arr.forEach(n => { ITEM_CAT[n] = c; }));
+
+const ICON = {
+  veg: '<path d="M5 19c0-7 5-12 14-13 0 9-5 14-12 14H5z"/><path d="M5 19c3-4 6-6 10-8"/>',
+  dairy: '<path d="M9 3h6v3l2 3v11a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V9l2-3V3z"/><path d="M7 13h10"/>',
+  grocery: '<path d="M4 9h16l-1.5 10a1 1 0 0 1-1 .9H6.5a1 1 0 0 1-1-.9L4 9z"/><path d="M8 9 12 3l4 6"/>',
+  meat: '<path d="M14 4a5 5 0 0 1 5 5c0 3-2 5-5 5h-3a5 5 0 0 1-5-5 5 5 0 0 1 5-5h3z"/><path d="M11 14v4a3 3 0 0 0 3 3"/>',
+  bakery: '<path d="M4 12a8 8 0 0 1 16 0v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3z"/><path d="M8 12v5M12 12v5M16 12v5"/>',
+  clean: '<path d="M10 3h5v5l3 3v9a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-9l3-3V3z"/><path d="M9 14h7"/>',
+  basket: '<path d="M4 10h16l-1.7 8.2a2 2 0 0 1-2 1.6H7.7a2 2 0 0 1-2-1.6L4 10z"/><path d="M8.5 10 12 3l3.5 7"/><path d="M9.5 14v3M14.5 14v3"/>',
+  list: '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1.2"/><circle cx="4" cy="12" r="1.2"/><circle cx="4" cy="18" r="1.2"/>',
+  bell: '<path d="M18 15V10a6 6 0 1 0-12 0v5l-2 3h16l-2-3z"/><path d="M10 21h4"/>',
+  gear: '<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4.6a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4z"/>',
+  check: '<path d="M4 12.5 9 17.5 20 6.5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 6.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h.5"/>',
+  wa: '<path d="M20 11.5a8 8 0 0 1-11.9 7L4 20l1.6-4A8 8 0 1 1 20 11.5z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5"/>',
+  home: '<path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10.5V20h11v-9.5"/>',
+};
+function svg(name, size = 20, sw = 1.7) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name] || ''}</svg>`;
+}
+
+/* ---------- state ---------- */
+const S = {
+  session: null,
+  data: null,
+  screen: 'welcome',
+  tab: 'list',
+  busy: false,
+  known: null,
+  timer: null,
+  form: { role: 'wife', house: 'بيتنا' },
+  joined: null,
+  error: '',
+};
+
+const $ = sel => document.querySelector(sel);
+const el = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').replace(/\s+/g, ' ').trim();
+const money = n => (Math.round(Number(n || 0) * 100) / 100).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
+const catOf = name => ITEM_CAT[norm(name)] || 'grocery';
+const initials = n => (norm(n) || '؟').slice(0, 1);
+
+function saveSession() {
+  try { localStorage.setItem(LS, JSON.stringify(S.session)); } catch (e) {}
+}
+function loadSession() {
+  try { const raw = localStorage.getItem(LS); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+}
+function clearSession() {
+  try { localStorage.removeItem(LS); } catch (e) {}
+  S.session = null; S.data = null; S.screen = 'welcome'; S.tab = 'list';
+  stopPolling(); render();
+}
+
+async function rpc(fn, body) {
+  const r = await fetch(API + fn, {
+    method: 'POST',
+    headers: { 'apikey': KEY, 'Authorization': 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {}),
+  });
+  const txt = await r.text();
+  if (!r.ok) {
+    let msg = txt;
+    try { const j = JSON.parse(txt); msg = j.message || j.hint || txt; } catch (e) {}
+    throw new Error(String(msg).replace(/^ERROR:\s*/i, ''));
+  }
+  return txt ? JSON.parse(txt) : null;
+}
+
+function toast(msg) {
+  const t = el('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ---------- derived ---------- */
+function items() { return (S.data && S.data.items) || []; }
+function prices() { return (S.data && S.data.prices) || {}; }
+function myRole() { return (S.data && S.data.me && S.data.me.role) || (S.session && S.session.role) || 'other'; }
+function myName() { return (S.data && S.data.me && S.data.me.name) || (S.session && S.session.name) || ''; }
+function priceOf(it) {
+  if (it.price != null) return Number(it.price);
+  const p = prices()[norm(it.name)];
+  return p != null ? Number(p) : null;
+}
+function totals() {
+  const list = items();
+  const needed = list.filter(i => i.status === 'needed');
+  const bought = list.filter(i => i.status === 'bought');
+  const missing = list.filter(i => i.status === 'missing');
+  let expected = 0, known = 0, spent = 0;
+  needed.forEach(i => { const p = priceOf(i); if (p != null) { expected += p; known++; } });
+  bought.forEach(i => { const p = priceOf(i); if (p != null) spent += p; });
+  return { list, needed, bought, missing, expected, known, spent, done: bought.length + missing.length };
+}
+
+/* ---------- screens ---------- */
+function render() {
+  const app = el('app');
+  if (!app) return;
+  if (S.screen === 'welcome') return renderWelcome(app);
+  if (S.screen === 'create') return renderCreate(app);
+  if (S.screen === 'join') return renderJoin(app);
+  if (S.screen === 'code') return renderCode(app);
+  renderApp(app);
+}
+
+function illus() {
+  return `<svg class="hl-illus" viewBox="0 0 200 150" aria-hidden="true">
+    <defs>
+      <linearGradient id="hlbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#DFF6EC"/><stop offset="1" stop-color="#FFE8D3"/></linearGradient>
+      <linearGradient id="hlbk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2FC79E"/><stop offset="1" stop-color="#0B8A66"/></linearGradient>
+    </defs>
+    <circle cx="100" cy="74" r="66" fill="url(#hlbg)"/>
+    <circle cx="72" cy="66" r="17" fill="#FF7A45"/>
+    <circle cx="100" cy="52" r="14" fill="#3ED3A8"/>
+    <circle cx="128" cy="66" r="16" fill="#FFC24B"/>
+    <path d="M100 38c7-12 20-11 25-4" stroke="#0B8A66" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+    <path d="M50 80h100l-9 34a13 13 0 0 1-13 11H72a13 13 0 0 1-13-11z" fill="url(#hlbk)"/>
+    <path d="M50 80h100" stroke="#0B8A66" stroke-width="7" stroke-linecap="round"/>
+    <path d="M76 92v22M100 92v24M124 92v22" stroke="#ffffff" stroke-width="3.4" opacity=".45" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function renderWelcome(app) {
+  app.className = 'hl-app no-nav';
+  app.innerHTML = `<div class="hl-hero hl-fade">
+      ${illus()}
+      <h1>قايمة البيت</h1>
+      <p>قايمة واحدة للبيت كله. هي تختار اللي ناقص، وهو أو الخادمة يشتروا ويعلّموا، والتحديث بيوصل للتلاتة في نفس اللحظة.</p>
+      <div class="hl-pills">
+        <span class="hl-mini">حساب لكل واحد</span>
+        <span class="hl-mini">أسعار بتتفتكر</span>
+        <span class="hl-mini">ميزانية الشهر</span>
+      </div>
+    </div>
+    <div class="hl-card hl-fade">
+      <div class="hl-actions">
+        <button class="hl-btn primary" data-act="go-create">${svg('plus', 18)} اعمل قايمة جديدة</button>
+        <button class="hl-btn ghost" data-act="go-join">عندي كود دعوة</button>
+      </div>
+      <p class="hl-note">القايمة بتتخزن أونلاين على قاعدة بيانات، فكل موبايل بيفتحها بيفضل شايف نفس الحاجة.</p>
+    </div>`;
+}
+
+function rolePicker(current) {
+  return `<div class="hl-roles" data-picker="role">
+    ${['wife', 'husband', 'maid'].map(r => `<button type="button" class="hl-role ${current === r ? 'on' : ''}" data-role="${r}" data-act="pick-role">
+      <em>${r === 'wife' ? svg('home', 20) : r === 'husband' ? svg('basket', 20) : svg('check', 20)}</em>${ROLES[r].label}
+    </button>`).join('')}
+  </div>`;
+}
+
+function renderCreate(app) {
+  app.className = 'hl-app no-nav';
+  app.innerHTML = `<div class="hl-top"><div class="hl-logo">${svg('basket', 22)}</div>
+      <div class="hl-top-txt"><h1>قايمة جديدة</h1><p>${ROLES[S.form.role].label} · البداية</p></div>
+      <button class="hl-sync" data-act="back" style="cursor:pointer">رجوع</button></div>
+    <div class="hl-card hl-fade">
+      <div class="hl-stack">
+        <div class="hl-field"><label>اسم البيت</label>
+          <input class="hl-input" id="f-house" value="${esc(S.form.house)}" placeholder="مثال: بيت عبدالعليم"></div>
+        <div class="hl-field"><label>اسمك</label>
+          <input class="hl-input" id="f-name" value="" placeholder="الاسم اللي هيظهر للباقي" autocomplete="name"></div>
+        <div class="hl-field"><label>دورك في البيت</label>${rolePicker(S.form.role)}</div>
+      </div>
+      <div class="hl-actions"><button class="hl-btn primary" data-act="create">${S.busy ? '<span class="hl-spin"></span>' : 'اعمل القايمة'}</button></div>
+      <p class="hl-note">هتاخد كود 6 حروف تبعته لمراتك أو الخادمة، يدخلوا بيه على نفس القايمة.</p>
+    </div>`;
+}
+
+function renderJoin(app) {
+  app.className = 'hl-app no-nav';
+  app.innerHTML = `<div class="hl-top"><div class="hl-logo">${svg('basket', 22)}</div>
+      <div class="hl-top-txt"><h1>دخول بكود</h1><p>${ROLES[S.form.role].label}</p></div>
+      <button class="hl-sync" data-act="back" style="cursor:pointer">رجوع</button></div>
+    <div class="hl-card hl-fade">
+      <div class="hl-stack">
+        <div class="hl-field"><label>كود القايمة</label>
+          <input class="hl-input" id="f-code" value="" placeholder="ABCD12" maxlength="6" autocapitalize="characters" style="letter-spacing:5px;text-align:center;font-weight:800;font-size:22px"></div>
+        <div class="hl-field"><label>اسمك</label>
+          <input class="hl-input" id="f-name" value="" placeholder="الاسم اللي هيظهر للباقي"></div>
+        <div class="hl-field"><label>دورك في البيت</label>${rolePicker(S.form.role)}</div>
+      </div>
+      <div class="hl-actions"><button class="hl-btn primary" data-act="join">${S.busy ? '<span class="hl-spin"></span>' : 'دخول'}</button></div>
+      <p class="hl-note">${esc(S.error || 'الكود بيجي من اللي عمل القايمة الأول.')}</p>
+    </div>`;
+}
+
+function renderCode(app) {
+  const code = (S.joined && S.joined.code) || '';
+  app.className = 'hl-app no-nav';
+  app.innerHTML = `<div class="hl-hero" style="padding-top:38px">
+      ${illus()}
+      <h1>القايمة جاهزة</h1>
+      <p>ابعت الكود ده لمراتك وللخادمة. كل واحد يدخل بيه من موبايله ويكتب اسمه ودوره.</p>
+    </div>
+    <div class="hl-card hl-fade">
+      <div class="hl-codebox"><small>كود القايمة</small><b>${esc(code)}</b><small>بيحرف كبير وأرقام</small></div>
+      <div class="hl-actions">
+        <button class="hl-btn primary" data-act="share">${svg('wa', 18)} ابعت الكود على واتساب</button>
+        <button class="hl-btn ghost" data-act="copy-code">${svg('copy', 17)} انسخ الكود</button>
+      </div>
+      <div class="hl-actions"><button class="hl-btn ghost" data-act="enter-app">يلا نبدأ</button></div>
+    </div>`;
+}
+
+/* ---------- app ---------- */
+function syncBadge() {
+  return `<div class="hl-sync" data-state="ok" id="syncBadge"><i></i>متزامن</div>`;
+}
+
+function renderApp(app) {
+  app.className = 'hl-app';
+  if (!S.data) {
+    app.innerHTML = `<div class="hl-hero"><div class="hl-mark" style="width:88px;height:88px;margin:60px auto 18px;border-radius:28px;display:grid;place-items:center;background:linear-gradient(150deg,#3ED3A8,#12A97F);color:#fff">${svg('basket', 34)}</div>
+      <h1>بنجهّز القايمة…</h1><p>لحظة واحدة.</p></div>`;
+    return;
+  }
+  const t = totals();
+  const role = myRole();
+  const hh = (S.data && S.data.household) || {};
+  app.innerHTML = `
+    <header class="hl-top">
+      <div class="hl-logo">${svg('basket', 22)}</div>
+      <div class="hl-top-txt"><h1>${esc(hh.name || 'قايمة البيت')}</h1><p>${ROLES[role].label} · ${esc(myName())}</p></div>
+      ${syncBadge()}
+    </header>
+    ${S.tab === 'list' ? viewList(t, role) : S.tab === 'feed' ? viewFeed() : viewSettings()}
+    ${navBar()}`;
+}
+
+function summaryCard(t, role) {
+  if (role === 'maid') {
+    return `<div class="hl-summary maid">
+      <div class="hl-sum-row">
+        <div><div class="hl-sum-label">عندك تشتري</div><div class="hl-sum-value">${t.needed.length}<small>صنف</small></div></div>
+        <div class="hl-sum-side"><b>${t.done}</b><span>خلصوا</span></div>
+      </div>
+      <div class="hl-bar"><i style="width:${t.list.length ? Math.round((t.done / t.list.length) * 100) : 0}%"></i></div>
+      <div class="hl-sum-foot"><span>دوس «شطّبت» على اللي خلص</span><span>${t.list.length} إجمالي</span></div>
+    </div>`;
+  }
+  const isBuyer = role === 'husband';
+  const budget = Number(hh.budget || 0);
+  const big = isBuyer ? t.spent : t.expected;
+  const pct = t.list.length ? Math.round((t.done / t.list.length) * 100) : 0;
+  const budgetPct = budget > 0 ? Math.min(100, Math.round((t.spent / budget) * 100)) : 0;
+  return `<div class="hl-summary ${isBuyer ? 'blue' : ''}">
+    <div class="hl-sum-row">
+      <div>
+        <div class="hl-sum-label">${isBuyer ? 'المصروف لحد دلوقتي' : 'المتوقع'}</div>
+        <div class="hl-sum-value">${money(big)}<small>ج.م</small></div>
+      </div>
+      <div class="hl-sum-side"><b>${t.needed.length}</b><span>مستنيين</span></div>
+    </div>
+    <div class="hl-bar"><i style="width:${pct}%"></i></div>
+    <div class="hl-sum-foot">
+      <span>${t.done} من ${t.list.length} خلصوا</span>
+      <span>${budget > 0 ? `ميزانية ${money(budget)} ج.م · استخدمت ${budgetPct}%` : (isBuyer ? `متوقع ${money(t.expected)} ج.م` : (t.known ? `${t.known} صنف بسعر معروف` : 'لسه مفيش أسعار محفوظة'))}</span>
+    </div>
+  </div>`;
+}
+
+function quickChips(t) {
+  const have = new Set(t.list.map(i => norm(i.name)));
+  const picks = [];
+  const recent = (S.data.events || []).filter(e => e.kind === 'add').map(e => norm(String(e.body).replace(/^طلب\s*/, '').replace(/\s*\(.*\)$/, '')));
+  recent.forEach(n => { if (n && !have.has(n) && !picks.includes(n) && ITEM_CAT[n]) picks.push(n); });
+  const fallback = ['طماطم', 'لبن', 'بيض', 'عيش بلدي', 'أرز', 'سكر', 'فراخ', 'مناديل', 'زيت', 'جبنة بيضاء'];
+  fallback.forEach(n => { if (picks.length < 8 && !have.has(n) && !picks.includes(n)) picks.push(n); });
+  return picks.slice(0, 8).map(n => `<button class="hl-chip" data-act="quick" data-name="${esc(n)}"><span class="c-dot" style="--c:${CAT[catOf(n)].color}"></span>${esc(n)}</button>`).join('');
+}
+
+function viewList(t, role) {
+  const canAdd = role === 'wife' || role === 'husband' || role === 'other';
+  const groups = {};
+  t.needed.forEach(i => { const c = i.category && CAT[i.category] ? i.category : catOf(i.name); (groups[c] = groups[c] || []).push(i); });
+  const order = CATS.map(c => c.id).filter(c => groups[c]);
+  let html = summaryCard(t, role);
+  if (canAdd) {
+    html += `<div class="hl-addbar">
+      <input class="hl-input" id="addName" placeholder="اكتب حاجة ناقصة… (مثال: طماطم 2 كجم)" enterkeyhint="done">
+      <button class="hl-add-btn" data-act="add" aria-label="ضيف">${svg('plus', 22, 2.2)}</button>
+    </div>
+    <div class="hl-chips">${quickChips(t)}</div>`;
+  }
+  if (!t.needed.length) {
+    html += `<div class="hl-empty"><b>${t.list.length ? 'كل حاجة اتشترت' : 'القايمة فاضية'}</b><p>${t.list.length ? 'تمام كده. أي حاجة جديدة تضاف هتظهر عند الكل.' : (canAdd ? 'اكتب أول صنف فوق وابدأ.' : 'لسه محدش ضاف حاجة.')}</p></div>`;
+  }
+  order.forEach(c => {
+    const g = groups[c];
+    html += `<div class="hl-sec"><span class="hl-cat-dot" style="--c:${CAT[c].color}"></span><h2>${CAT[c].name}</h2><span class="hl-count">${g.length}</span></div>`;
+    html += g.map(i => (role === 'maid' ? maidRow(i) : itemRow(i, role))).join('');
+  });
+  if (t.done) {
+    html += `<div class="hl-sec"><span class="hl-cat-dot" style="--c:#7F968E"></span><h2>خلصوا</h2><span class="hl-count">${t.done}</span></div>`;
+    html += [...t.bought, ...t.missing].map(i => doneRow(i, role)).join('');
+  }
+  if (role === 'husband' && t.bought.length) {
+    html += `<div class="hl-actions" style="margin-top:16px"><button class="hl-btn ghost" data-act="clear">${svg('check', 17)} صفّي اللي خلص (${t.bought.length})</button></div>`;
+  }
+  return `<div class="hl-fade">${html}</div>`;
+}
+
+function itemRow(i, role) {
+  const c = i.category && CAT[i.category] ? i.category : catOf(i.name);
+  const p = priceOf(i);
+  const est = i.price == null && p != null;
+  const priceTxt = p != null ? `<span class="hl-price-tag ${est ? 'est' : ''}">${est ? '~' : ''}${money(p)} ج.م</span>` : '';
+  if (role === 'husband' || role === 'other') {
+    return `<div class="hl-item ${i.status}" data-id="${i.id}">
+      <button class="hl-check" data-act="toggle" aria-label="اتشترى">${svg('check', 18, 2.6)}</button>
+      <div class="hl-item-main">
+        <div class="hl-item-name">${esc(i.name)} ${i.qty ? `<span class="hl-qty">${esc(i.qty)}</span>` : ''}</div>
+        <div class="hl-item-meta">${i.added_by ? `من ${esc(i.added_by)}` : ''} ${priceTxt}</div>
+      </div>
+      <div class="hl-buy-side">
+        <input class="hl-price" inputmode="decimal" placeholder="السعر" value="${i.price != null ? money(i.price) : ''}" data-act="price">
+        <button class="hl-miss" data-act="miss">${i.status === 'missing' ? 'مش موجود' : 'مش لاقي'}</button>
+      </div>
+    </div>`;
+  }
+  return `<div class="hl-item ${i.status}" data-id="${i.id}">
+    <span class="hl-cat" style="--c:${CAT[c].color}">${svg(c, 20)}</span>
+    <div class="hl-item-main">
+      <div class="hl-item-name">${esc(i.name)} ${i.qty ? `<span class="hl-qty">${esc(i.qty)}</span>` : ''}</div>
+      <div class="hl-item-meta">${i.handled_by ? `اشتراها ${esc(i.handled_by)}` : (i.added_by ? `ضافها ${esc(i.added_by)}` : '')} ${priceTxt}</div>
+    </div>
+    <span class="hl-pill ${i.status}">${i.status === 'bought' ? 'اتشترى' : i.status === 'missing' ? 'مش موجود' : 'مستني'}</span>
+    <button class="hl-del" data-act="del" aria-label="شيل">✕</button>
+  </div>`;
+}
+
+function maidRow(i) {
+  const c = i.category && CAT[i.category] ? i.category : catOf(i.name);
+  return `<div class="hl-big ${i.status === 'bought' ? 'done' : ''}" data-id="${i.id}">
+    <div class="hl-big-head">
+      <span class="hl-cat" style="--c:${CAT[c].color}">${svg(c, 22)}</span>
+      <div class="hl-big-name">${esc(i.name)}<small>${i.qty ? esc(i.qty) : 'الكمية زي ما هي'}</small></div>
+    </div>
+    <div class="hl-big-actions">
+      <button class="hl-big-btn done" data-act="toggle">${i.status === 'bought' ? 'تم ✓' : 'شطّبت'}</button>
+      <button class="hl-big-btn miss" data-act="miss">${i.status === 'missing' ? 'مش موجود' : 'مش لاقي'}</button>
+    </div>
+  </div>`;
+}
+
+function doneRow(i, role) {
+  const c = i.category && CAT[i.category] ? i.category : catOf(i.name);
+  const p = priceOf(i);
+  return `<div class="hl-item ${i.status}" data-id="${i.id}">
+    <span class="hl-cat" style="--c:${CAT[c].color}">${svg(c, 20)}</span>
+    <div class="hl-item-main">
+      <div class="hl-item-name">${esc(i.name)} ${i.qty ? `<span class="hl-qty">${esc(i.qty)}</span>` : ''}</div>
+      <div class="hl-item-meta">${i.handled_by ? esc(i.handled_by) : ''} ${p != null ? `<span class="hl-price-tag">${money(p)} ج.م</span>` : ''}</div>
+    </div>
+    <span class="hl-pill ${i.status}">${i.status === 'bought' ? 'اتشترى' : 'مش موجود'}</span>
+    ${role === 'maid' ? '' : `<button class="hl-del" data-act="undo" aria-label="رجّع">↺</button>`}
+  </div>`;
+}
+
+const FEED_ICON = { add: 'plus', buy: 'check', miss: 'bell', del: 'del', member: 'home', clear: 'check', budget: 'gear', undo: 'list' };
+function viewFeed() {
+  const evs = (S.data && S.data.events) || [];
+  if (!evs.length) return `<div class="hl-empty"><b>مفيش نشاط لسه</b><p>أي حاجة تتضاف أو تتشترى هتظهر هنا.</p></div>`;
+  return `<div class="hl-feed hl-fade">${evs.map(e => `<div class="hl-feed-row">
+    <span class="hl-feed-ic">${svg(FEED_ICON[e.kind] && ICON[FEED_ICON[e.kind]] ? FEED_ICON[e.kind] : 'list', 17)}</span>
+    <div class="hl-feed-txt">${esc(e.body)}<small>${esc(e.actor)} · ${when(e.created_at)}</small></div>
+  </div>`).join('')}</div>`;
+}
+
+function viewSettings() {
+  const hh = (S.data && S.data.household) || {};
+  const members = (S.data && S.data.members) || [];
+  const role = myRole();
+  const canManage = role === 'wife' || role === 'husband' || role === 'other';
+  return `<div class="hl-settings hl-fade">
+    <div class="hl-set-card">
+      <h3>كود القايمة</h3>
+      <div class="hl-codebox" style="padding:16px"><b style="font-size:30px">${esc(hh.code || '')}</b><small>أي حد بيدخل بالكود ده على نفس القايمة</small></div>
+      <div class="hl-actions">
+        <button class="hl-btn primary" data-act="share">${svg('wa', 18)} ابعت الكود على واتساب</button>
+        <button class="hl-btn ghost" data-act="copy-code">${svg('copy', 17)} انسخ الكود</button>
+      </div>
+    </div>
+    <div class="hl-set-card">
+      <h3>اللي في البيت</h3>
+      ${members.map(m => `<div class="hl-member">
+        <span class="hl-avatar ${m.role}">${esc(initials(m.name))}</span>
+        <span class="m-name">${esc(m.name)}${m.id === (S.data.me && S.data.me.id) ? ' (أنت)' : ''}</span>
+        <span class="m-role">${ROLES[m.role] ? ROLES[m.role].label : 'فرد'}</span>
+      </div>`).join('')}
+    </div>
+    ${canManage ? `<div class="hl-set-card">
+      <h3>ميزانية الشهر</h3>
+      <div class="hl-stack">
+        <div class="hl-field"><label>المبلغ بالجنيه</label>
+          <input class="hl-input" id="f-budget" inputmode="decimal" value="${hh.budget ? Number(hh.budget) : ''}" placeholder="مثال: 4000"></div>
+      </div>
+      <div class="hl-actions"><button class="hl-btn small" data-act="save-budget" style="width:100%">حفظ الميزانية</button></div>
+    </div>` : ''}
+    <div class="hl-set-card">
+      <h3>إشعارات</h3>
+      <p style="margin:0 0 10px;font-size:13px;color:var(--muted);line-height:1.7">لما حد يضيف صنف جديد، يوصلك إشعار على الموبايل والتطبيق مفتوح.</p>
+      <button class="hl-btn small" data-act="notify" style="width:100%">${window.Notification && Notification.permission === 'granted' ? 'الإشعارات شغالة ✓' : 'شغّل الإشعارات'}</button>
+    </div>
+    <div class="hl-set-card">
+      <h3>حسابك</h3>
+      <div class="hl-actions">
+        <button class="hl-btn ghost" data-act="rename">غيّر اسمك</button>
+        <button class="hl-btn danger" data-act="logout">خروج من القايمة على الجهاز ده</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function navBar() {
+  const tabs = [
+    { id: 'list', name: 'القايمة', icon: 'list' },
+    { id: 'feed', name: 'النشاط', icon: 'bell' },
+    { id: 'settings', name: 'الحساب', icon: 'gear' },
+  ];
+  return `<nav class="hl-nav"><div class="hl-nav-in">
+    ${tabs.map(t => `<button class="hl-tab ${S.tab === t.id ? 'on' : ''}" data-act="tab" data-tab="${t.id}">${svg(t.icon, 21)}${t.name}</button>`).join('')}
+  </div></nav>`;
+}
+
+function when(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const diff = (Date.now() - d.getTime()) / 1000;
+  if (diff < 60) return 'دلوقتي';
+  if (diff < 3600) return `من ${Math.floor(diff / 60)} دقيقة`;
+  if (diff < 86400) return `من ${Math.floor(diff / 3600)} ساعة`;
+  if (diff < 604800) return `من ${Math.floor(diff / 86400)} يوم`;
+  return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+}
+
+/* ---------- actions ---------- */
+function msgFor(e) {
+  const m = String((e && e.message) || e || '');
+  if (/code_not_found/.test(m)) return 'الكود غلط، راجعه تاني.';
+  if (/name_required/.test(m)) return 'اكتب اسمك الأول.';
+  if (/bad_token/.test(m)) return 'الجلسة خلصت، ادخل تاني.';
+  if (/item_not_found/.test(m)) return 'الصنف ده اتشال.';
+  if (/Failed to fetch|NetworkError|fetch/i.test(m)) return 'النت قطع. جرب تاني.';
+  return 'حصلت مشكلة، جرب تاني.';
+}
+
+function setSync(state) {
+  const b = el('syncBadge');
+  if (!b) return;
+  b.dataset.state = state;
+  b.innerHTML = `<i></i>${state === 'ok' ? 'متزامن' : state === 'wait' ? 'بيحدّث' : 'مش متصل'}`;
+}
+
+function sig(st) {
+  return JSON.stringify([st.household, st.members, st.items, st.prices, (st.events || []).slice(0, 10)]);
+}
+function isEditing() {
+  const a = document.activeElement;
+  return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA');
+}
+
+async function refresh() {
+  if (!S.session || !S.session.token) return;
+  const st = await rpc('hl_state', { p_token: S.session.token });
+  const prev = S.known;
+  S.data = st;
+  S.session.name = st.me.name;
+  S.session.role = st.me.role;
+  S.session.code = st.household.code;
+  saveSession();
+  setSync('ok');
+  const ids = new Set((st.items || []).map(i => i.id));
+  if (prev) {
+    const fresh = (st.items || []).filter(i => !prev.has(i.id) && norm(i.added_by) !== norm(st.me.name));
+    if (fresh.length) notifyNew(fresh);
+  }
+  S.known = ids;
+  const s = sig(st);
+  const changed = s !== S.sig;
+  S.sig = s;
+  if (changed && S.screen === 'app' && !isEditing()) render();
+}
+
+function notifyNew(list) {
+  const names = list.map(i => i.name).join('، ');
+  toast('صنف جديد: ' + names);
+  if (window.Notification && Notification.permission === 'granted') {
+    try { new Notification('قايمة البيت', { body: 'حد ضاف: ' + names, icon: 'icon-192.png', tag: 'hl-new' }); } catch (e) {}
+  }
+}
+
+function startPolling() {
+  stopPolling();
+  S.timer = setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      setSync('wait');
+      refresh().catch(() => setSync('off'));
+    }
+  }, 4000);
+}
+function stopPolling() { if (S.timer) clearInterval(S.timer); S.timer = null; }
+
+async function doCreate() {
+  const house = el('f-house') ? el('f-house').value : S.form.house;
+  const name = el('f-name') ? el('f-name').value : '';
+  if (!norm(name)) { toast('اكتب اسمك الأول'); return; }
+  S.busy = true; render();
+  try {
+    const r = await rpc('hl_create_household', { p_house: house, p_name: name, p_role: S.form.role });
+    S.session = { token: r.token, role: r.role, name: norm(name), code: r.code };
+    saveSession();
+    S.joined = { code: r.code };
+    S.busy = false;
+    S.screen = 'code';
+    await refresh().catch(() => {});
+    render();
+  } catch (e) {
+    S.busy = false; S.error = msgFor(e); render(); toast(S.error);
+  }
+}
+
+async function doJoin() {
+  const code = el('f-code') ? el('f-code').value : '';
+  const name = el('f-name') ? el('f-name').value : '';
+  if (!norm(code)) { toast('اكتب الكود'); return; }
+  if (!norm(name)) { toast('اكتب اسمك'); return; }
+  S.busy = true; S.error = ''; render();
+  try {
+    const r = await rpc('hl_join', { p_code: code, p_name: name, p_role: S.form.role });
+    S.session = { token: r.token, role: r.role, name: norm(name), code: r.code };
+    saveSession();
+    S.busy = false;
+    S.screen = 'app'; S.tab = 'list';
+    await refresh();
+    render();
+    startPolling();
+    toast('أهلاً بيك في القايمة');
+  } catch (e) {
+    S.busy = false; S.error = msgFor(e); render(); toast(S.error);
+  }
+}
+
+function shareCode() {
+  const code = (S.data && S.data.household && S.data.household.code) || (S.joined && S.joined.code) || '';
+  const url = location.origin + location.pathname;
+  const text = `قايمة البيت 🧺\nادخل من اللينك: ${url}\nكود القايمة: ${code}`;
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+}
+
+function copyCode() {
+  const code = (S.data && S.data.household && S.data.household.code) || (S.joined && S.joined.code) || '';
+  const done = () => toast('الكود اتنسخ');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done).catch(done);
+  else done();
+}
+
+function splitNameQty(raw) {
+  const s = norm(raw);
+  const m = s.match(/^(.+?)\s+(\d+(?:[.,]\d+)?\s*[^\s]*)$/);
+  if (m && m[1].length > 1) return { name: m[1], qty: m[2] };
+  return { name: s, qty: '' };
+}
+
+async function addItem(raw) {
+  const text = norm(raw);
+  if (!text) return;
+  const { name, qty } = splitNameQty(text);
+  const cat = catOf(name);
+  S.known = null;
+  try {
+    await rpc('hl_add_item', { p_token: S.session.token, p_name: name, p_qty: qty, p_category: cat });
+    const inp = el('addName');
+    if (inp) inp.value = '';
+    toast('اتضافت: ' + name);
+    await refresh();
+    if (isEditing()) render();
+  } catch (e) { toast(msgFor(e)); }
+}
+
+async function setItem(id, patch) {
+  S.known = null;
+  try {
+    await rpc('hl_set_item', Object.assign({ p_token: S.session.token, p_id: id }, patch));
+    await refresh();
+    if (isEditing()) render();
+  } catch (e) { toast(msgFor(e)); }
+}
+
+document.addEventListener('click', async ev => {
+  const btn = ev.target.closest('[data-act]');
+  if (!btn) return;
+  const act = btn.dataset.act;
+  const row = btn.closest('[data-id]');
+  const id = row ? row.dataset.id : null;
+
+  if (act === 'go-create') { S.screen = 'create'; S.error = ''; render(); return; }
+  if (act === 'go-join') { S.screen = 'join'; S.error = ''; render(); return; }
+  if (act === 'back') { S.screen = 'welcome'; render(); return; }
+  if (act === 'pick-role') { S.form.role = btn.dataset.role; render(); return; }
+  if (act === 'create') { doCreate(); return; }
+  if (act === 'join') { doJoin(); return; }
+  if (act === 'enter-app') { S.screen = 'app'; S.tab = 'list'; render(); startPolling(); return; }
+  if (act === 'share') { shareCode(); return; }
+  if (act === 'copy-code') { copyCode(); return; }
+  if (act === 'tab') { S.tab = btn.dataset.tab; render(); return; }
+
+  if (act === 'add') {
+    const inp = el('addName');
+    await addItem(inp ? inp.value : '');
+    return;
+  }
+  if (act === 'quick') { await addItem(btn.dataset.name); return; }
+
+  if (act === 'toggle' && id) {
+    const it = items().find(i => i.id === id);
+    if (!it) return;
+    const next = it.status === 'bought' ? 'needed' : 'bought';
+    const priceInput = row.querySelector('.hl-price');
+    const patch = { p_status: next };
+    if (next === 'bought' && priceInput && norm(priceInput.value)) {
+      const v = Number(String(priceInput.value).replace(/[^\d.]/g, ''));
+      if (!isNaN(v) && v > 0) patch.p_price = v;
+    }
+    row.classList.toggle('bought');
+    await setItem(id, patch);
+    return;
+  }
+  if (act === 'miss' && id) {
+    const it = items().find(i => i.id === id);
+    if (!it) return;
+    await setItem(id, { p_status: it.status === 'missing' ? 'needed' : 'missing' });
+    return;
+  }
+  if (act === 'undo' && id) { await setItem(id, { p_status: 'needed' }); return; }
+  if (act === 'del' && id) {
+    if (!confirm('تشيل الصنف ده من القايمة؟')) return;
+    S.known = null;
+    try { await rpc('hl_delete_item', { p_token: S.session.token, p_id: id }); await refresh(); } catch (e) { toast(msgFor(e)); }
+    return;
+  }
+  if (act === 'clear') {
+    if (!confirm('تصفّي اللي اتشترى وتشيله من القايمة؟')) return;
+    S.known = null;
+    try { await rpc('hl_clear_bought', { p_token: S.session.token }); await refresh(); toast('اتصفّت'); } catch (e) { toast(msgFor(e)); }
+    return;
+  }
+  if (act === 'save-budget') {
+    const v = Number(String(el('f-budget').value || '').replace(/[^\d.]/g, '')) || 0;
+    try { await rpc('hl_set_budget', { p_token: S.session.token, p_budget: v }); await refresh(); render(); toast('اتحفظت الميزانية'); } catch (e) { toast(msgFor(e)); }
+    return;
+  }
+  if (act === 'notify') {
+    if (!window.Notification) { toast('المتصفح ده مش بيدعم الإشعارات'); return; }
+    const p = await Notification.requestPermission();
+    toast(p === 'granted' ? 'الإشعارات شغالة' : 'الإشعارات متقفلة من إعدادات المتصفح');
+    render();
+    return;
+  }
+  if (act === 'rename') {
+    const n = prompt('اسمك الجديد', myName());
+    if (!n || !norm(n)) return;
+    try { await rpc('hl_rename_me', { p_token: S.session.token, p_name: n }); await refresh(); render(); } catch (e) { toast(msgFor(e)); }
+    return;
+  }
+  if (act === 'logout') { clearSession(); return; }
+});
+
+document.addEventListener('change', async ev => {
+  const inp = ev.target.closest('.hl-price');
+  if (!inp) return;
+  const row = inp.closest('[data-id]');
+  if (!row) return;
+  const v = Number(String(inp.value).replace(/[^\d.]/g, ''));
+  if (!inp.value.trim()) return;
+  if (isNaN(v) || v <= 0) { toast('السعر مش صح'); return; }
+  await setItem(row.dataset.id, { p_price: v });
+});
+
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Enter' && ev.target.id === 'addName') {
+    ev.preventDefault();
+    addItem(ev.target.value);
+  }
+  if (ev.key === 'Enter' && ev.target.id === 'f-code') {
+    const j = document.querySelector('[data-act="join"]');
+    if (j) j.click();
+  }
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && S.session && S.screen === 'app') {
+    refresh().catch(() => setSync('off'));
+  }
+});
+
+/* ---------- boot ---------- */
+(function boot() {
+  S.session = loadSession();
+  if (S.session && S.session.token) {
+    S.screen = 'app';
+    render();
+    refresh()
+      .then(() => { startPolling(); })
+      .catch(e => {
+        if (/bad_token/.test(String(e && e.message))) { clearSession(); return; }
+        setSync('off');
+        toast('مش قادر أوصل للسيرفر، بنحاول تاني');
+        startPolling();
+      });
+  } else {
+    S.screen = 'welcome';
+    render();
+  }
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
