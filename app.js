@@ -508,7 +508,7 @@ function isEditing() {
 
 /* ---- native (Android app) notifications ---- */
 const LN = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications) || null;
-function remCfg() { try { return Object.assign({ on: null, time: '21:00' }, JSON.parse(localStorage.getItem('hl.rem') || '{}')); } catch (e) { return { on: null, time: '21:00' }; } }
+function remCfg() { try { const c = Object.assign({ on: null, time: '22:00' }, JSON.parse(localStorage.getItem('hl.rem') || '{}')); if (!c.v && c.time === '21:00') c.time = '22:00'; return c; } catch (e) { return { on: null, time: '22:00' }; } }
 function remOn() { const c = remCfg(); return c.on == null ? (S.session && S.session.role === 'wife') : !!c.on; }
 async function scheduleReminder() {
   const ln = LN(); if (!ln || !S.data) return;
@@ -521,11 +521,14 @@ async function scheduleReminder() {
     const pend = (S.data.items || []).filter(i => i.status !== 'bought');
     const miss = pend.filter(i => i.status === 'missing').length;
     const names = pend.slice(0, 4).map(i => i.name).join('، ');
-    const body = pend.length
-      ? `لسه ${pend.length} صنف مستني${miss ? ` (منهم ${miss} مش موجود)` : ''}: ${names}${pend.length > 4 ? '…' : ''}`
-      : 'القايمة فاضية. لو ناقص حاجة ضيفيها دلوقتي.';
+    const drafts = (S.data.items || []).filter(i => i.sent === false && i.status === 'needed').length;
+    const body = drafts
+      ? `عندك ${drafts} صنف لسه ماتبعتوش. دوسي «إرسال القايمة» عشان طلبات بكرة توصل.`
+      : pend.length
+        ? `طلبات بكرة: لسه ${pend.length} صنف مستني${miss ? ` (منهم ${miss} مش موجود)` : ''}: ${names}${pend.length > 4 ? '…' : ''}`
+        : 'ضيفي طلبات بكرة قبل ما تنامي، والقايمة فاضية دلوقتي.';
     const [h, m] = remCfg().time.split(':').map(Number);
-    await ln.schedule({ notifications: [{ id: 1, title: 'تذكير قايمة البيت 🛒', body, schedule: { on: { hour: h, minute: m }, allowWhileIdle: true }, channelId: 'hl-reminder' }] });
+    await ln.schedule({ notifications: [{ id: 1, title: 'طلبات بكرة 🛒', body, schedule: { on: { hour: h, minute: m }, allowWhileIdle: true }, channelId: 'hl-reminder' }] });
   } catch (e) {}
 }
 async function nativeInit() {
@@ -819,9 +822,9 @@ document.addEventListener('click', async ev => {
     if (act === 'rem-save') {
       const p = await ln.requestPermissions();
       if (p.display !== 'granted') { toast('الإشعارات متقفلة من إعدادات الموبايل'); return; }
-      localStorage.setItem('hl.rem', JSON.stringify({ on: true, time: el('f-remtime').value || '21:00' }));
-      toast('التذكير اتظبط ' + (el('f-remtime').value || '21:00'));
-    } else { localStorage.setItem('hl.rem', JSON.stringify({ on: false, time: remCfg().time })); toast('التذكير اتوقف'); }
+      localStorage.setItem('hl.rem', JSON.stringify({ on: true, v: 1, time: el('f-remtime').value || '22:00' }));
+      toast('التذكير اتظبط ' + (el('f-remtime').value || '22:00'));
+    } else { localStorage.setItem('hl.rem', JSON.stringify({ on: false, v: 1, time: remCfg().time })); toast('التذكير اتوقف'); }
     await scheduleReminder(); render(); return;
   }
   if (act === 'notify' && LN()) {
