@@ -289,3 +289,9 @@ html{scroll-behavior:auto}
 .hl-tile i{position:absolute;top:6px;left:8px;font-style:normal;color:#12A97F;font-size:15px}
 .hl-tile.new{grid-column:1/-1;flex-direction:row;justify-content:center;background:#fff7e8}
 .hl-empty-s{grid-column:1/-1;text-align:center;color:#789}
+
+.hl-sendbar{position:sticky;top:8px;z-index:5;display:flex;align-items:center;gap:12px;margin:10px 0;padding:12px 14px;border-radius:20px;background:linear-gradient(135deg,#fff3e6,#e6f9f1);border:1.5px solid #ffb98a;box-shadow:0 8px 22px rgba(255,122,69,.18)}
+.hl-sendbar>div{flex:1;font-size:14px;font-weight:700;color:#0b5c45;line-height:1.5}
+.hl-sendbar small{display:block;font-weight:500;font-size:11.5px;color:#7a6a5c}
+.hl-sendbar .hl-btn{width:auto;padding:12px 16px;white-space:nowrap}
+.hl-draft{display:inline-block;padding:1px 8px;border-radius:99px;background:#ffe6d2;color:#c4571d;font-size:11px;font-weight:700}

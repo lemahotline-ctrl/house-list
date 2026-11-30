@@ -316,6 +316,8 @@ function viewList(t, role) {
     </div>
     <button class="hl-browse-btn" data-act="b-open">🛒 تصفّح كل الأصناف (${Object.values(CATALOG).reduce((a, l) => a + l.length, 0)} صنف)</button>
     <div class="hl-chips">${quickChips(t)}</div>`;
+    const dr = t.list.filter(i => i.sent === false && i.status === 'needed').length;
+    if (dr) html += `<div class="hl-sendbar"><div><b>${dr}</b> صنف لسه ماتبعتوش<small>الباقي مش هيشوفهم ولا يوصله إشعار غير لما تدوس إرسال</small></div><button class="hl-btn primary" data-act="send-list">إرسال القايمة ✈</button></div>`;
   }
   if (!t.needed.length) {
     html += `<div class="hl-empty"><b>${t.list.length ? 'كل حاجة اتشترت' : 'القايمة فاضية'}</b><p>${t.list.length ? 'تمام كده. أي حاجة جديدة تضاف هتظهر عند الكل.' : (canAdd ? 'اكتب أول صنف فوق وابدأ.' : 'لسه محدش ضاف حاجة.')}</p></div>`;
@@ -346,7 +348,7 @@ function itemRow(i, role) {
       <span class="hl-cat img" style="--c:${CAT[c].color}">${thumb(i.name,c)}</span>
       <div class="hl-item-main">
         <div class="hl-item-name">${esc(i.name)} ${i.qty ? `<span class="hl-qty">${esc(i.qty)}</span>` : ''}</div>
-        <div class="hl-item-meta">${i.added_by ? `من ${esc(i.added_by)}` : ''} ${priceTxt}</div>
+        <div class="hl-item-meta">${i.added_by ? `من ${esc(i.added_by)}` : ''} ${i.sent === false ? '<span class="hl-draft">مسودة</span>' : ''} ${priceTxt}</div>
       </div>
       <div class="hl-buy-side">
         <input class="hl-price" inputmode="decimal" placeholder="السعر" value="${i.price != null ? money(i.price) : ''}" data-act="price">
@@ -358,7 +360,7 @@ function itemRow(i, role) {
     <span class="hl-cat img" style="--c:${CAT[c].color}">${thumb(i.name,c)}</span>
     <div class="hl-item-main">
       <div class="hl-item-name">${esc(i.name)} ${i.qty ? `<span class="hl-qty">${esc(i.qty)}</span>` : ''}</div>
-      <div class="hl-item-meta">${i.handled_by ? `اشتراها ${esc(i.handled_by)}` : (i.added_by ? `ضافها ${esc(i.added_by)}` : '')} ${priceTxt}</div>
+      <div class="hl-item-meta">${i.handled_by ? `اشتراها ${esc(i.handled_by)}` : (i.added_by ? `ضافها ${esc(i.added_by)}` : '')} ${i.sent === false ? '<span class="hl-draft">مسودة</span>' : ''} ${priceTxt}</div>
     </div>
     <span class="hl-pill ${i.status}">${i.status === 'bought' ? 'اتشترى' : i.status === 'missing' ? 'مش موجود' : 'مستني'}</span>
     <button class="hl-del" data-act="del" aria-label="شيل">✕</button>
@@ -528,7 +530,7 @@ async function scheduleReminder() {
 }
 async function nativeInit() {
   const ln = LN(); if (!ln) return;
-  try { await ln.createChannel({ id: 'hl-reminder', name: 'تذكير القايمة', importance: 4, vibration: true }); await ln.createChannel({ id: 'hl-new', name: 'أصناف جديدة', importance: 4, vibration: true }); } catch (e) {}
+  try { await ln.createChannel({ id: 'hl-reminder', name: 'تذكير القايمة', importance: 4, vibration: true }); await ln.createChannel({ id: 'hl-new', name: 'أصناف جديدة', importance: 4, vibration: true }); await ln.createChannel({ id: 'hl-status', name: 'تأكيد الشراء', importance: 4, vibration: true }); } catch (e) {}
 }
 nativeInit();
 
@@ -544,6 +546,7 @@ async function registerPush() {
       S.pushListen = true;
       await pn.addListener('registration', t => { rpc('hl_register_push', { p_token: S.session.token, p_fcm: t.value }).catch(() => {}); });
       await pn.createChannel({ id: 'hl-new', name: 'أصناف جديدة', importance: 4, vibration: true }).catch(() => {});
+      await pn.createChannel({ id: 'hl-status', name: 'تأكيد الشراء', importance: 4, vibration: true }).catch(() => {});
     }
     S.pushDone = S.session.token;
     await pn.register();
@@ -566,6 +569,13 @@ async function refresh() {
     if (fresh.length) notifyNew(fresh);
   }
   S.known = ids;
+  const evs = st.events || [];
+  const maxEv = evs.reduce((m, e) => Math.max(m, Number(e.id) || 0), 0);
+  if (S.lastEv != null) {
+    const nw = evs.filter(e => Number(e.id) > S.lastEv && (e.kind === 'buy' || e.kind === 'miss') && norm(e.actor) !== norm(st.me.name));
+    if (nw.length) { toast(nw.map(e => e.body).slice(0, 3).join(' · ')); }
+  }
+  S.lastEv = maxEv;
   scheduleReminder();
   registerPush();
   const s = sig(st);
@@ -757,6 +767,11 @@ document.addEventListener('click', async ev => {
   if (act === 'add') {
     const inp = el('addName');
     await addItem(inp ? inp.value : '');
+    return;
+  }
+  if (act === 'send-list') {
+    btn.disabled = true;
+    try { const r = await rpc('hl_send_list', { p_token: S.session.token }); S.known = null; await refresh(); render(); toast(r && r.sent ? 'اتبعتت ' + r.sent + ' صنف ✓' : 'مفيش حاجة جديدة تتبعت'); } catch (e) { btn.disabled = false; toast(msgFor(e)); }
     return;
   }
   if (act === 'quick') { await addItem(btn.dataset.name); return; }
